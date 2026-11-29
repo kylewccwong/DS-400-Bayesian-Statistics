@@ -18,9 +18,7 @@ What do you want to find out? Phrase it as a question. Mention the place and tim
  
 <!-- Write your answer below this line -->
  
- For my final project, I would like to continue Aloha Harvest research and utilize our bayes regression model and potentially BART model to predict weekly pickup poundage per organization and organization type. Using our data from Aloha Harvest, Victoria gave us the earliest data available stemming from 2008. 
- 
- 
+"Do donors in Aloha Harvest give more or fewer pounds per pickup the longer they've been donating?" We will use pickup data from June 2021-September 2026. We have data that reaches back to 2008, but the data only covers totals for the month until 2021, where it expands to daily data. 
  
 ---
  
@@ -30,8 +28,7 @@ List each dataset and where it comes from (agency, website, link). Note the form
  
 <!-- Write your answer below this line -->
  
- Victoria did us the liberty of doing major cleaning and coverting the dataset into csv's. 
- 
+This pickup dataset was given to us from Aloha Harvest in csv format. It was cleaned and formatted nicely for us by Victoria. The dataset I am using covers extensive data including location of pickup, time of pickup, donor organization type and subtype, total poundage picked up. For my model I only plan on using pounds per pickup by donor and months since first pickup. I also filtered out route E data(volunteer pickups) and zero-pound pickups. 
  
 ---
  
@@ -41,9 +38,7 @@ What methods will you actually run? For example, bayesian logistic regression, n
  
 <!-- Write your answer below this line -->
  
- 
- We will use the bayes regression model and BART model. 
- 
+ To analyze this data, I will utilize the Bayesian Hierarchical model. In our dataset, each row is a pickup grouped by donor. There will be a general pickup size based on distribution of all donors while each donor also has their own specific typical pickup size. I plan on using time passed since first pickup, donor type, and month of the year.
  
 ---
  
@@ -51,13 +46,7 @@ What methods will you actually run? For example, bayesian logistic regression, n
  
 Give the link below. Add a sentence or two on why each source is relevant to your project.
  
-1. https://www.sciencedirect.com/science/article/abs/pii/S0038012116300453
-   
-2.  https://arxiv.org/pdf/2202.01347
-3. https://arxiv.org/pdf/2511.04865
- 
-4. https://www.researchgate.net/publication/364337065
- 
-5.  https://doi.org/10.3390/nu17091461
+
+
  
 ---
