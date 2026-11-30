@@ -46,9 +46,27 @@ What methods will you actually run? For example, bayesian logistic regression, n
  
 Give the link below. Add a sentence or two on why each source is relevant to your project.
 
-https://ideas.repec.org/a/eee/soceps/v57y2017icp73-83.html
- https://ideas.repec.org/a/eee/soceps/v63y2018icp18-32.html
- https://www.hawaiibusiness.com/?p=101751
+https://docs.google.com/document/d/1RZQ6_ueG5fkllO_83uxHgyO_fEfhezoPUNZTWZxzHAU/edit?tab=t.0
+
+OZ Harvest is the blueprint paper for much of our research with Aloha Harvest. It gave us different prediction modeling ideas and a good structure for methodology.
+ 
+https://pmc.ncbi.nlm.nih.gov/articles/PMC10884234/
+ 
+International Journal of Public Health: Bayesian hierarchical model
+
+This paper tracked how often new food bank users in Quebec used food donations. There is a similar methodology when compared to my project as far as grouping.
+
+https://par.nsf.gov/servlets/purl/10309852
+
+An ensemble forecasting model for predicting contribution of food donors based on supply behavior
+
+This paper found that food bank donors varied on a wide scale for how much they donated. They compared results by MAPE or mean absolute percentage error and found that clustering by donor behavior rather than by type produced much less error.
+
+
+
+
+
+
 
 
  
