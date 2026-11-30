@@ -45,7 +45,10 @@ What methods will you actually run? For example, bayesian logistic regression, n
 ## 4. 3-5 peer-reviewed publications or news articles surrounding my research question
  
 Give the link below. Add a sentence or two on why each source is relevant to your project.
- 
+
+https://ideas.repec.org/a/eee/soceps/v57y2017icp73-83.html
+ https://ideas.repec.org/a/eee/soceps/v63y2018icp18-32.html
+ https://www.hawaiibusiness.com/?p=101751
 
 
  
