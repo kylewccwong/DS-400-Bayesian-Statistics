@@ -5,9 +5,14 @@ editor: visual
 ---
 
 
-## Aloha Harvest is Hawaii's premier food rescue organization rescuing 3 million pounds of food on just Oahu alone. My project uses our Bayesian Hierarchical Model to determine whether donors give more pounds per pickup the longer they've been donating once each donor's usual pickup size is accounted for.
+#### Aloha Harvest is Hawaii's premier food rescue organization rescuing 3 million pounds of food on just Oahu alone. My project uses our Bayesian Hierarchical Model to determine whether donors give more pounds per pickup the longer they've been donating once each donor's usual pickup size is accounted for.
 
-### Load Libraries
+
+##### Why a Hierarchical Model?
+
+In the 2 class examples, both the runners and Spotify example, it was advantageous to group by artist and runner because those ended being very strong predictors for predictions of finish time and song rating. The aloha Harvest dataset I am using covered over 95,000 individual donations and over 800 individual donors. The Hierarchical model fits here for multiple reasons. Due to the large amount of unique individual donors, grouping them and giving them their own individual baseline can help show the variation between donors. Baselines in this example control for confounders so the model predicts based on total time an organization has donated. Each donor varies in frequency of donations made, so partial pooling also adjusts the width of the interval ranges based on number of pickups. Donors with fewer pickups get pulled toward the averages of the group, while donors with a lot of donations won't swing as much, making the priors stronger.
+
+##### Load Libraries
 
 rstanarm-modeling packages 
 broom.mixed- organize our model outputs 
@@ -20,7 +25,7 @@ library(broom.mixed)
 library(bayesplot)
 ```
 
-### Read in AH pickup data
+##### Read in AH pickup data
 
 Our dataset covers Aloha Harvest pickup donation data from 2008-2026. I also filtered out donations that were logged as 0 and route E donations, which were volunteer pickups and are typically very small. Our original dataset contained from 2008-2026 contained 95,700 rows, and after filtering from 2021, we hit 78,959 rows. 
 
@@ -36,7 +41,7 @@ pick_main <- pick_raw %>%
          poundage_type == "Rescued")
 ```
 
-Our model is fit from 2021 data to 2026. A data limitation we had was that pre 2021 our data only has monthly totals for donations. From 2021 to 2026, we have individual pickups per donor which allow us to model easier. Our original dataset contained from 2008-2026 contained 95,700 rows, and after filtering for post 2021 data we ended up with 60,463 individual pickupd donation data across 784 donors. 
+Our model is fit from 2021 data to 2026. A data limitation we had was that pre 2021 our data only has monthly totals for donations. From 2021 to 2026, we have individual pickups per donor, but anything before 2021 only has monthly totals per donor. However, the entirety of our dataset extends from 2008-2026 and it includes a donor's first ever pickup, which allows us to measure total time in AH system and answer our research question. 
 
 ```{r}
 #| message: False
@@ -57,84 +62,7 @@ model_df <- pick_main %>%
          type = fct_lump_min(type, min = 200))
 ```
 
-```{r}
-mean(log(model_df$lbs))
-  exp(mean(log(model_df$lbs)))
-```
-
-Because of the large swings in total poundage donated across the spectrum of donations, we decided to set our model to predict by logs of pounds per pickup. We don't care about the raw poundage difference, we are moreso looking for potential change in donations over time. Our average log pickup size in our data was about 4.38, or about 80 pounds. Based on a 95% normal distribution, our prior is an 80 pound guess with a range of about 11 pounds to 578 pounds. 
-
-My first model predicts log pounds per pickup based on number of months in the program and individual donation size.
-
-```{r}
-#| eval: false
-model_1 <- stan_glmer(
-  log(lbs) ~ months_in + (1 | org_code),
-  data = model_df,
-  family = gaussian,
-  prior_intercept = normal(4.4, 1),
-  prior = normal(0, 0.01),
-  prior_aux = exponential(1, autoscale = TRUE),
-  prior_covariance = decov(reg = 1, conc = 1, shape = 1, scale = 1),
-  chains = 4, iter = 2000, seed = 84735)
-
-saveRDS(model_1, "model_1.rds")
-
-```
-
-After running our model, we found an intercept of 4.45, extremely close to our starting guess. A typical donor's first pickups are about 85 pounds with a 90% credible interval of 79 to 94 pounds. Our months_in predictor had a guess of 0.00201 representing an increase of 0.02% increase in pounds donated per month and 2.4% increase in pounds per year. Our sd_intercept per org_code and sd_observation were both 1.38 and 0.728 respectively. The sd_intercept of 1.38 can be interpreted as e^1.38= 21 pounds swing per donation for a particular donor. Compare that to a 0.728, e^0.728 and we can see a swing of 340 pounds. We can see the importance of separating by donor in evaluating donation changes over time.   
-
-```{r}
-model_1 <- readRDS("model_1.rds")
-model_2 <- readRDS("model_2.rds")
-```
-
-
-
-
-```{r}
-pp_check(model_1)
-
-tidy(model_1, effects = c("fixed", "ran_pars"),
-     conf.int = TRUE, conf.level = 0.90)
-```
-
-The posterior predictive check compares the real data (dark line) to fake datasets simulated from the model (light lines), on the log scale. The simulated data matches the real data's center, spread, and long right tail, so the model fits well overall. The real data has sharp spikes at round-number weights, such as 10, 20, 50, 100, and 200 lbs, because pickups are often estimated and recorded in round numbers. The model smooths over these spikes, which does not affect our main findings about change over time.
-
-
-### Model 2: Adding Donor Type and Month
-
-To check that our growth result isn't explained by something else, we fit a second hierarchical model that adds donor type and month of the year. I added months to account for seasonal patterns and type based on sheer supply. I used a wider prior for this model just knowing the data, normal(0, 2), to account for the big donation swings.
-
-```{r}
-#| eval: false
-model_2 <- stan_glmer(
-  log(lbs) ~ months_in + type + month + (1 | org_code),
-  data = model_df,
-  family = gaussian,
-  prior_intercept = normal(4.4, 1),
-  prior = normal(0, 2),
-  prior_aux = exponential(1, autoscale = TRUE),
-  prior_covariance = decov(reg = 1, conc = 1, shape = 1, scale = 1),
-  chains = 4, iter = 1000, seed = 84735, cores = 4)
-
-saveRDS(model_2, "model_2.rds")
-```
-
-
-
-
-```{r}
-tidy(model_2, effects = c("fixed", "ran_pars"),
-     conf.int = TRUE, conf.level = 0.90) %>%
-  print(n = 30)
-```
-
-Even after adding donor type and month, pickups still grow about 2.3% per year (90% credible interval: 1.9% to 2.6%). This is nearly the same as Model 1's 2.4% per year (90% credible interval: 2.1% to 2.8%), so donor type and season do not explain the growth. Even with the much wider normal(0, 2) prior on months_in, the result stayed the same, so our finding does not depend on the tighter prior used in Model 1.
-
-estimate 0.00189: e^(0.00189 × 12) = 1.023, 2.3% +
-conf.low 0.00160: e^(0.0016 × 12) ≈ 1.019, 1.9% +
-conf.high 0.00217: e^(0.00217 × 12) ≈ 1.026, 2.6% +
+Since we know our data varies greatly on donation size (1 lb - 47,000 lbs), we wanted to account for this by using log pounds. Using pickup size on a log scale lets us better measure change in a donor's donation over time rather than vs other donors. We convert it back to pounds for our sake.
 
 ```{r}
 ggplot(model_df, aes(x = lbs)) +
@@ -153,7 +81,87 @@ model_df %>%
        x = "Number of pickups (log scale)", y = "Donors") +
   theme_minimal()
 ```
-These histograms are mainly to show the crazy spread of poundage donated. Most of the donations are under 100 pounds, but a very small amount are in the 10,000s ballpark. In the second histogram, we can see that many donors only donate a few times, and a hierarchal model combats this by swaying donors who have minimal donation data and pulling them closer to the average.  
+
+These 2 visualizations make the case for partial pooling over full or no pooling. In our first histogram, we can see the great variation in donation amount per pickup. Donations appear to generally pool around 100 pounds, but have some significant outliers in both directions. Our bar chart displays the frequency of donations per donor. The visual shows us that while many donors donate in double, triple and even quadruple digits, there is a fair amount of donors who have donated less than 7 times. A hierarchal model works great here because partial pooling will drag these donors with low donation frequency closer to the average. 
+
+```{r}
+mean(log(model_df$lbs))
+  exp(mean(log(model_df$lbs)))
+```
+
+My first model predicts log pounds per pickup based on number of months in the program and individual donation size. org_code will be what the model bases it's reasoning on for each donor's baseline guess and months_in. This is our bare bones model that we can use to strictly measure change over time. Our average log pickup size was about 4.38, or about 80 pounds. Based on a 95% normal distribution, with a 1 SD (4.4, 1) our prior is an 80 pound guess with a range of about 11 pounds to 578 pounds. 
+
+```{r}
+#| eval: false
+model_1 <- stan_glmer(
+  log(lbs) ~ months_in + (1 | org_code),
+  data = model_df,
+  family = gaussian,
+  prior_intercept = normal(4.4, 1),
+  prior = normal(0, 0.01),
+  prior_aux = exponential(1, autoscale = TRUE),
+  prior_covariance = decov(reg = 1, conc = 1, shape = 1, scale = 1),
+  chains = 4, iter = 2000, seed = 84735)
+
+saveRDS(model_1, "model_1.rds")
+
+```
+
+Saves model results for models 1 and 2
+
+```{r}
+model_1 <- readRDS("model_1.rds")
+model_2 <- readRDS("model_2.rds")
+```
+
+After running our model, we found an intercept of 4.45, which was nearly identical to our prior guess (4.4). A typical donor's pickups in their first month are about 85 pounds (90% credible interval: 79 to 94 pounds). The months_in estimate was 0.00201, which is about a 0.2% increase in pounds per month, or about 2.4% per year (e^(0.00201 × 12) ≈ 1.024). The donor-to-donor spread (sd_(Intercept).org_code) was 1.38, meaning one donor's typical pickup is commonly about 4 times larger or smaller than another's... remember its on the log scale (e^1.38 ≈ 4.0). The day-to-day spread within a donor (sd_Observation.Residual) was 0.728, meaning a donor's pickups commonly run about 2 times larger or smaller than their usual (e^0.728 ≈ 2.1). 
+
+
+```{r}
+pp_check(model_1)
+
+tidy(model_1, effects = c("fixed", "ran_pars"),
+     conf.int = TRUE, conf.level = 0.90)
+```
+
+The posterior predictive check compares the real data (dark line) to fake datasets simulated from the model (light lines), on the log scale. The simulated data is not a bad fit indicating this model ran decently well. Density plot shows that actual pickups tended to hover around 4 ish log pounds. 
+
+##### Model 2: Adding Donor Type and Month
+slope prior- how much model outcome goes up when predictor goes up 
+
+To check that our growth result isn't explained by something else, we fit a second hierarchical model that adds donor type and month of the year. I added months to account for seasonal patterns and type based on sheer supply. I used a wider prior for this model just knowing the data, normal(0, 2), to account for the big donation swings. In model 1 I set the slope prior to (0,0.01) because we weren't expecting much change, but for model 2, I am much more confident that this will greatly swing the results. 
+
+```{r}
+#| eval: false
+model_2 <- stan_glmer(
+  log(lbs) ~ months_in + type + month + (1 | org_code),
+  data = model_df,
+  family = gaussian,
+  prior_intercept = normal(4.4, 1),
+  prior = normal(0, 2),
+  prior_aux = exponential(1, autoscale = TRUE),
+  prior_covariance = decov(reg = 1, conc = 1, shape = 1, scale = 1),
+  chains = 4, iter = 1000, seed = 84735, cores = 4)
+
+saveRDS(model_2, "model_2.rds")
+```
+
+month- to see change in month we grabbed e and measured against e for other months to see change
+
+type- 
+
+Our models show that donors' pickups grow slowly the longer they stay with Aloha Harvest. In Model 1, pickups grew about 2.4% per year within each donor (90% credible interval: 2.1% to 2.8%), or about 2 extra pounds per pickup day each year for a typical donor starting around 85 pounds. This growth held up in Model 2: after adding donor type and month, it was about 2.3% per year (90% credible interval: 1.9% to 2.6%), so type, season and Model 1's tighter prior don't explain it. Who the donor is matters most. About 78% of the variation in pickup size comes from differences between donors, and most donors' typical pickups fall between about 21 and 340 pounds. Donor type and season matter somewhat. Restaurants, convenience stores and individual donors gave the smallest pickups, and September and July pickups ran about 10% and 8% larger than January's. Finally, the flat model, which ignores donors, found only about 0.6% growth per year compared with Model 1's 2.4%, which shows that separating donors is what reveals the growth within each one. One caveat is that the model can't tell whether this growth comes from donors' time with Aloha Harvest or from changes over the calendar years since 2021.
+
+
+```{r}
+tidy(model_2, effects = c("fixed", "ran_pars"),
+     conf.int = TRUE, conf.level = 0.90) %>%
+  print(n = 30)
+```
+
+estimate 0.00189: e^(0.00189 × 12) = 1.023, 2.3% +
+conf.low 0.00160: e^(0.0016 × 12) ≈ 1.019, 1.9% +
+conf.high 0.00217: e^(0.00217 × 12) ≈ 1.026, 2.6% +
 
 
 ```{r}
@@ -170,3 +178,16 @@ tidy(model_flat, conf.int = TRUE, conf.level = 0.90)
 ```
 
 Lastly, I made a flat model to show the importance of donor type and using groups to separate by donor. This flat model acts as a simple bayes regression and has full pooling. It found a growth rate of 0.00051 per month, or about 0.6% per year (90% credible interval: 0.4% to 0.8%) compared to a hierarchical model's 2.4% per year. Ignoring donors and not grouping mixes large and small donors making it harder to see individual donor growth behavior. 
+
+
+
+
+
+
+
+
+
+
+
+
+
