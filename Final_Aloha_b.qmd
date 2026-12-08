@@ -179,8 +179,7 @@ tidy(model_flat, conf.int = TRUE, conf.level = 0.90)
 
 Lastly, I made a flat model to show the importance of donor type and using groups to separate by donor. This flat model acts as a simple bayes regression and has full pooling. It found a growth rate of 0.00051 per month, or about 0.6% per year (90% credible interval: 0.4% to 0.8%) compared to a hierarchical model's 2.4% per year. Ignoring donors and not grouping mixes large and small donors making it harder to see individual donor growth behavior. 
 
-
-
+I think one of the limitations of my dataset was the depth of the data itself. One thing we talk about during our AH meetings is if only we had more data. I think food type and more years that included individual pickups may have made this a more robust model, for not only this class but our research. That being said the real world has data limitations and restrictions and that is perfectly fine. I still feel this model was used appropriately for the dataset I had. I don't have too much as far as next steps in the realm using this dataset. I don't think our data has the requisite variables required to make a meaningful model for Aloha Harvest.
 
 
 
